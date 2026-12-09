@@ -9,20 +9,22 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
 
       - name: Frontend tests (node --test)
-        run: node --test
+        run: |
+          set -o pipefail
+          node --test 2>&1 | tee node.log
 
       - name: Backend build and tests (./mvnw verify)
         run: |
@@ -52,6 +54,12 @@ jobs:
           curl -s localhost:8080/api/authors | jq -e 'map(.name) | index("CI Restart Check") != null'
           test "$(curl -s localhost:8080/api/authors | jq length)" = 102
           stop
+          echo "restart check passed: 143 books and 143 readings seeded, author created before the restart still there (102 authors)" > smoke.log
+      - name: Summary
+        run: |
+          node=$(grep -E '^# (tests|pass|fail)' node.log | tr '\n' ' ')
+          java=$(grep -E 'Tests run:.*Failures' maven.log | tail -1 | sed 's/^\[[A-Z]*\] *//')
+          echo "::notice title=summary::node: ${node}| java: ${java}| $(cat smoke.log)"
       - name: Report application log
         if: failure()
         run: |
