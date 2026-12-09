@@ -251,5 +251,6 @@ IDs, so after **Reset data** the same records come back with new, higher IDs (Se
 | Tool | Used for | Parts affected |
 |---|---|---|
 | Claude Code (Anthropic) | Generated the code, the tests and this README for both deliveries, from the assignment statement and the team's instructions; also ran the frontend tests | All files in the repository (except `seed.json`, provided by the instructor) |
+| Claude Code (Anthropic) | Recorded the screen capture of the Delivery 2 video (an automated run of the real application); the narration is the team's | The Delivery 2 video |
 
 Every team member is responsible for understanding and being able to explain any part of this code (Section 10).
