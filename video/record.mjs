@@ -84,6 +84,9 @@ const CURSOR = `
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
 })();`;
 
+await startServer();
+const startLogRaw = lastLog;
+
 const browser = await chromium.launch({
   ...(MODE === 'mock' ? { executablePath: '/usr/bin/google-chrome' } : {}),
   args: ['--no-sandbox', '--font-render-hinting=none', '--lang=en-US'],
@@ -153,16 +156,31 @@ async function card(html, ms) {
   await sleep(ms);
 }
 function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+/** A terminal window drawn over the current page, so the app underneath stays alive. */
 async function terminal(title, lines, ms) {
   const body = lines.map((l) => `<div>${escapeHtml(l)}</div>`).join('');
-  await page.setContent(`<!doctype html><html><body style="margin:0;background:#1b1b1f;height:100vh;display:flex;flex-direction:column;font:14px/1.45 'DejaVu Sans Mono',monospace;color:#d8d8d8">
-    <div style="background:#2d2d33;color:#bbb;padding:8px 14px;font:13px system-ui,sans-serif">${escapeHtml(title)}</div>
-    <div style="padding:14px 18px;white-space:pre-wrap;overflow:hidden">${body}<span style="background:#ccc">&nbsp;</span></div></body></html>`);
-  await page.addScriptTag({ content: CURSOR });
+  await page.evaluate(([t, b]) => {
+    document.getElementById('__term')?.remove();
+    const d = document.createElement('div'); d.id = '__term';
+    d.style.cssText = "position:fixed;inset:0;z-index:2147483640;background:#1b1b1f;display:flex;flex-direction:column;font:14px/1.5 'DejaVu Sans Mono',monospace;color:#d8d8d8";
+    d.innerHTML = `<div style="background:#2d2d33;color:#bbb;padding:8px 14px;font:13px system-ui,sans-serif">${t}</div><div id="__termbody" style="padding:14px 18px;white-space:pre;overflow:hidden">${b}<span style="background:#ccc">&nbsp;</span></div>`;
+    document.documentElement.appendChild(d);
+  }, [escapeHtml(title), body]);
   await sleep(ms);
 }
+async function hideTerminal() {
+  await page.evaluate(() => document.getElementById('__term')?.remove());
+  await sleep(500);
+}
+function tidy(line) {
+  // "2026-12-09T13:08:34Z  INFO 3421 --- [app] [main] b.e.u.r.ReadingTrackerApplication : Started ..." -> "INFO  ReadingTrackerApplication : Started ..."
+  const m = line.match(/^\S+\s+(\w+)\s+\d+\s+---\s+\[[^\]]*\]\s+\[[^\]]*\]\s+(\S+)\s+:\s+(.*)$/);
+  if (!m) return line;
+  const logger = m[2].split('.').pop();
+  return `${m[1].padEnd(5)} ${logger.padEnd(30)} : ${m[3]}`;
+}
 function logTail(log, n) {
-  const lines = log.split('\n').map((l) => l.replace(/\s+$/, '')).filter(Boolean);
+  const lines = log.split('\n').map((l) => tidy(l.replace(/\s+$/, ''))).filter(Boolean);
   const i = lines.findIndex((l) => l.includes('Started ReadingTrackerApplication'));
   const end = i >= 0 ? i + 1 : lines.length;
   return lines.slice(Math.max(0, end - n), end).map((l) => (l.length > 136 ? l.slice(0, 133) + '…' : l));
@@ -180,6 +198,7 @@ async function scrollBy(px, ms = 1200) {
 }
 async function code(file, anchor, caption, readMs, scrollPx = 0) {
   await scene(`code:${file}`, caption);
+  await page.setViewportSize({ width: 1024, height: 576 });
   await page.goto(`${REPO}/${file}${anchor ? `#${anchor}` : ''}`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(3500);
   await cap(caption);
@@ -190,8 +209,7 @@ async function code(file, anchor, caption, readMs, scrollPx = 0) {
 
 // ================================================================ the demo
 try {
-  await startServer();
-  const startLog = logTail(lastLog, 16);
+  const startLog = logTail(startLogRaw, 16);
 
   await scene('intro', 'Reading Tracker · Entrega 2');
   await card(`<div style="text-align:center">
@@ -202,6 +220,7 @@ try {
 
   await scene('run', 'Rodando o app: ./mvnw spring-boot:run');
   await terminal('Terminal — reading-tracker', ['$ ./mvnw spring-boot:run', '', ...startLog], 11000);
+  await hideTerminal();
 
   // ---- FR-05 reading log
   await app('#/log');
@@ -317,16 +336,19 @@ try {
   await click(page.locator('.site-nav a[data-nav="authors"]'), 2500);
   await moveTo(page.getByRole('link', { name: 'Ursula K. Le Guin' }));
   await sleep(2500);
+  const tail = startLog.slice(-5);
+  await terminal('Terminal — reading-tracker', ['$ ./mvnw spring-boot:run', '', ...tail], 2500);
   await stopServer();
-  await terminal('Terminal — reading-tracker', ['$ ./mvnw spring-boot:run', '', ...startLog.slice(-4), '^C', '(servidor desligado)', '$'], 6000);
-  await page.goto(`${BASE}/?v=${++loads}#/authors`, { timeout: 8000 }).catch(() => {});
-  await page.addScriptTag({ content: CURSOR }).catch(() => {});
-  await scene('restart-2', 'Servidor desligado: o site não carrega');
-  await sleep(4500);
+  await terminal('Terminal — reading-tracker', ['$ ./mvnw spring-boot:run', '', ...tail, '^C', '', '(servidor desligado)', '$'], 4500);
+  await hideTerminal();
+  await scene('restart-2', 'Servidor desligado: o site não alcança a API');
+  await click(page.locator('.site-nav a[data-nav="books"]'), 4500);
+  await terminal('Terminal — reading-tracker', ['$ ./mvnw spring-boot:run', '', '(iniciando...)'], 1500);
   await startServer();
-  await terminal('Terminal — reading-tracker', ['$ ./mvnw spring-boot:run', '', ...logTail(lastLog, 12)], 7000);
-  await app('#/authors');
+  await terminal('Terminal — reading-tracker', ['$ ./mvnw spring-boot:run', '', ...logTail(lastLog, 14)], 6000);
+  await hideTerminal();
   await scene('restart-3', 'Servidor ligado de novo: o autor continua lá');
+  await click(page.locator('.site-nav a[data-nav="authors"]'), 2000);
   await moveTo(page.getByRole('link', { name: 'Ursula K. Le Guin' }));
   await sleep(3000);
   await click(page.locator('.site-nav a[data-nav="books"]'), 1500);
@@ -356,6 +378,7 @@ try {
   await code('src/main/resources/static/js/store.js', 'L29-L64', 'store.js: o único arquivo do front que mudou (fetch)', 14000, 900);
 
   }
+  await page.setViewportSize({ width: 1280, height: 720 });
   await scene('outro', 'Fim');
   await card(`<div style="text-align:center"><div style="font-size:46px;font-weight:600">Reading Tracker</div>
      <div style="font:19px system-ui,sans-serif;margin-top:16px">github.com/gabrielhsp-sys/reading-tracker · tag delivery-2</div>
@@ -363,6 +386,7 @@ try {
   mark('end', 'end');
 } catch (error) {
   console.error('RECORDING FAILED at', marks.at(-1)?.id, error);
+  fs.writeFileSync(path.join(OUT, 'error.txt'), `${marks.at(-1)?.id}\n${error && error.stack}`);
   await page.screenshot({ path: path.join(OUT, 'failure.png') }).catch(() => {});
   process.exitCode = 1;
 } finally {
