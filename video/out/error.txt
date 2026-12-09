@@ -1,4 +1,0 @@
-outro
-page.addScriptTag: Executing inline script violates the following Content Security Policy directive 'script-src github.githubassets.com 'sha256-+D3+LhYz9bZBtsazCRSPxwl8FU0FMniY0oHhrensE04=''. Either the 'unsafe-inline' keyword, a hash ('sha256-2WTanftnseNMf8PsLkVQXjzu3q4BhSPyOeF4wBpY170='), or a nonce ('nonce-...') is required to enable inline execution. The action has been blocked.
-    at card (/home/runner/work/reading-tracker/reading-tracker/video/record.mjs:155:14)
-    at async file:///home/runner/work/reading-tracker/reading-tracker/video/record.mjs:383:3

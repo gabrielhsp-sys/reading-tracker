@@ -151,6 +151,7 @@ const confirmBox = () => page.locator('#confirm-dialog');
 async function confirmYes(after = 1200) { await sleep(1800); await click(confirmBox().locator('[data-answer="yes"]'), after); }
 
 async function card(html, ms) {
+  await page.goto('about:blank');
   await page.setContent(`<!doctype html><html><body style="margin:0;height:100vh;display:grid;place-items:center;background:#f6f1ea;font-family:Georgia,serif;color:#2b2116">${html}</body></html>`);
   await page.addScriptTag({ content: CURSOR });
   await sleep(ms);
@@ -196,14 +197,54 @@ async function scrollBy(px, ms = 1200) {
   const steps = 20;
   for (let i = 0; i < steps; i++) { await page.mouse.wheel(0, px / steps); await sleep(ms / steps); }
 }
-async function code(file, anchor, caption, readMs, scrollPx = 0) {
+/** Shows a source file in an editor-like view (big, readable), with the lines being explained highlighted. */
+async function code(file, range, caption, readMs, scrollLines = 0) {
   await scene(`code:${file}`, caption);
-  await page.setViewportSize({ width: 1024, height: 576 });
-  await page.goto(`${REPO}/${file}${anchor ? `#${anchor}` : ''}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(3500);
+  const text = fs.readFileSync(path.join(APP_DIR, file), 'utf8').replace(/\s+$/, '');
+  const total = text.split('\n').length;
+  const [from, to] = range;
+  const lang = file.endsWith('.java') ? 'java' : file.endsWith('.js') ? 'javascript' : 'properties';
+  const LH = 23;
+  await page.goto('about:blank');
+  await page.setContent(`<!doctype html><html><head>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/properties.min.js"></script>
+    <style>
+      html,body{margin:0;height:100%;background:#fff;font-family:system-ui,sans-serif}
+      .bar{height:44px;display:flex;align-items:center;gap:10px;padding:0 18px;background:#f6f8fa;border-bottom:1px solid #d0d7de;font-size:15px;color:#57606a}
+      .bar b{color:#1f2328}
+      .wrap{position:absolute;top:45px;bottom:0;left:0;right:0;overflow:hidden}
+      .inner{position:relative;display:flex;font:15px/${LH}px 'DejaVu Sans Mono',monospace;padding:10px 0}
+      .nums{width:56px;text-align:right;padding-right:14px;color:#8c959f;user-select:none}
+      .band{position:absolute;left:0;right:0;background:#fff8c5;border-left:4px solid #d4a72c;z-index:0}
+      .nums,pre{position:relative;z-index:1}
+      pre{margin:0}
+      code.hljs{padding:0;background:transparent;font:inherit}
+    </style></head><body>
+    <div class="bar">reading-tracker&nbsp;/&nbsp;<b id="f"></b><span style="margin-left:auto;font-size:13px">linhas ${from}–${to}</span></div>
+    <div class="wrap" id="wrap"><div class="inner">
+      <div class="band" style="top:${10 + (from - 1) * LH}px;height:${(to - from + 1) * LH}px"></div>
+      <div class="nums">${Array.from({ length: total }, (_, i) => i + 1).join('<br>')}</div>
+      <pre><code id="c" class="language-${lang}"></code></pre>
+    </div></div></body></html>`);
+  await page.evaluate(([t, f]) => {
+    document.getElementById('f').textContent = f;
+    const c = document.getElementById('c');
+    c.textContent = t;
+    try { window.hljs && window.hljs.highlightElement(c); } catch (e) { /* plain text is fine */ }
+  }, [text, file]);
+  const top = Math.max(0, (from - 4) * LH);
+  await page.evaluate((y) => { document.getElementById('wrap').scrollTop = y; }, top);
   await cap(caption);
+  await page.mouse.move(700, 300, { steps: 10 }); mouse = [700, 300];
   await sleep(readMs / 2);
-  if (scrollPx) await scrollBy(scrollPx, 2500);
+  if (scrollLines) {
+    for (let i = 1; i <= 30; i++) {
+      await page.evaluate((y) => { document.getElementById('wrap').scrollTop = y; }, top + (scrollLines * LH * i) / 30);
+      await sleep(80);
+    }
+  }
   await sleep(readMs / 2);
 }
 
@@ -367,18 +408,16 @@ try {
   await card(`<div style="text-align:center;font-family:system-ui,sans-serif">
      <div style="font:600 40px Georgia,serif">Como o código está organizado</div>
      <div style="font-size:21px;margin-top:26px;line-height:1.9">Navegador (HTML, CSS, JS) → <b>store.js</b> (fetch)<br>→ <b>Controller</b> (HTTP) → <b>Service</b> (regras) → <b>Repository</b> (JPA) → <b>H2</b></div></div>`, 9000);
-  await code(`${JAVA}/web/BookController.java`, 'L22-L72', 'BookController: só HTTP, chama o service', 14000, 500);
-  await code(`${JAVA}/service/ReadingService.java`, 'L73-L132', 'ReadingService: regras da leitura (seção 4)', 20000, 700);
-  await code(`${JAVA}/service/AuthorService.java`, 'L57-L68', 'AuthorService.delete: 409 se o autor tem livros', 12000, 0);
-  await code(`${JAVA}/web/error/GlobalExceptionHandler.java`, 'L19-L28', 'Erros no formato { status, message, errors }', 11000, 0);
-  await code(`${JAVA}/repository/BookRepository.java`, '', 'BookRepository: Spring Data JPA', 9000, 0);
-  await code(`${JAVA}/domain/Book.java`, 'L18-L55', 'Entidade Book: tabela, autores e temas', 10000, 300);
-  await code('src/main/resources/application.properties', '', 'H2 em arquivo: os dados sobrevivem ao restart', 11000, 0);
-  await code(`${JAVA}/seed/SeedService.java`, 'L63-L74', 'SeedService: carrega o seed.json na 1ª execução', 12000, 900);
-  await code('src/main/resources/static/js/store.js', 'L29-L64', 'store.js: o único arquivo do front que mudou (fetch)', 14000, 900);
-
+  await code(`${JAVA}/web/BookController.java`, [22, 72], 'BookController: só HTTP, chama o service', 15000, 12);
+  await code(`${JAVA}/service/ReadingService.java`, [73, 132], 'ReadingService: regras da leitura (seção 4)', 22000, 34);
+  await code(`${JAVA}/service/AuthorService.java`, [57, 68], 'AuthorService.delete: 409 se o autor tem livros', 12000, 0);
+  await code(`${JAVA}/web/error/GlobalExceptionHandler.java`, [19, 28], 'Erros no formato { status, message, errors }', 11000, 0);
+  await code(`${JAVA}/repository/BookRepository.java`, [1, 16], 'BookRepository: Spring Data JPA', 9000, 0);
+  await code(`${JAVA}/domain/Book.java`, [18, 55], 'Entidade Book: tabela, autores e temas', 11000, 10);
+  await code('src/main/resources/application.properties', [3, 9], 'H2 em arquivo: os dados sobrevivem ao restart', 11000, 0);
+  await code(`${JAVA}/seed/SeedService.java`, [63, 74], 'SeedService: carrega o seed.json na 1ª execução', 13000, 30);
+  await code('src/main/resources/static/js/store.js', [29, 64], 'store.js: o único arquivo do front que mudou (fetch)', 15000, 14);
   }
-  await page.setViewportSize({ width: 1280, height: 720 });
   await scene('outro', 'Fim');
   await card(`<div style="text-align:center"><div style="font-size:46px;font-weight:600">Reading Tracker</div>
      <div style="font:19px system-ui,sans-serif;margin-top:16px">github.com/gabrielhsp-sys/reading-tracker · tag delivery-2</div>
