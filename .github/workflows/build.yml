@@ -1,0 +1,59 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Frontend tests (node --test)
+        run: node --test
+
+      - name: Backend build and tests (./mvnw verify)
+        run: |
+          set -o pipefail
+          ./mvnw -B -ntp verify 2>&1 | tee maven.log
+      - name: Report Maven errors
+        if: failure()
+        run: |
+          msg=$(grep -E '^\[ERROR\]|Tests run:.*Fail|expected|Caused by' maven.log | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=maven::${msg}"
+
+      - name: Run the application and check that data survives a restart
+        run: |
+          set -e
+          start() { ./mvnw -B -ntp -q spring-boot:run > app.log 2>&1 & echo $! > app.pid
+                    for i in $(seq 1 90); do curl -sf localhost:8080/api/countries > /dev/null && return 0; sleep 2; done
+                    return 1; }
+          stop() { kill "$(cat app.pid)"; sleep 8; pkill -f ReadingTrackerApplication || true; sleep 2; }
+          start
+          test "$(curl -s localhost:8080/api/books | jq length)" = 143
+          test "$(curl -s localhost:8080/api/readings | jq length)" = 143
+          curl -sf localhost:8080/ | grep -q 'js/main.js'
+          curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8080/api/authors \
+               -H 'Content-Type: application/json' -d '{"name":"CI Restart Check"}' | grep -q 201
+          stop
+          start
+          curl -s localhost:8080/api/authors | jq -e 'map(.name) | index("CI Restart Check") != null'
+          test "$(curl -s localhost:8080/api/authors | jq length)" = 102
+          stop
+      - name: Report application log
+        if: failure()
+        run: |
+          msg=$(grep -E 'ERROR|Exception|Caused by|APPLICATION FAILED|Description|Action' app.log | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=app::${msg}"
