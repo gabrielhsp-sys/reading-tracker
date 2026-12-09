@@ -510,3 +510,31 @@ input:disabled, select:disabled, textarea:disabled { background: #eef0ed; color:
 /* UI audit fixes: no sideways scroll at 320px; sort targets at least 24px tall (WCAG 2.5.8). */
 .site-nav { min-width: 0; }
 .sort-btn { min-height: 1.75rem; }
+
+/* ---------- Footer ---------- */
+.site-footer {
+  border-top: 1px solid var(--rule);
+  background: var(--surface);
+  margin-top: var(--space-7);
+}
+.site-footer__inner {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.site-footer__inner p {
+  margin: 0;
+}
+.site-footer__by {
+  font-family: var(--serif);
+  color: var(--ink);
+}
+.site-footer a {
+  color: var(--accent);
+}
