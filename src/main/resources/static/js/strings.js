@@ -5,6 +5,12 @@ export const MISSING = '-';
 
 export const STR = {
   appName: 'Reading Tracker',
+  footer: {
+    label: 'About this project',
+    madeBy: 'Made by Gabriel H. S. Pereira & Pedro G. S. Fernandes',
+    course: 'Full Stack Web Development · BCC UNIFAL-MG · 2026',
+    source: 'Source on GitHub',
+  },
   nav: { label: 'Main', log: 'Reading log', books: 'Books', authors: 'Authors', wishlist: 'Wishlist', skip: 'Skip to content' },
   actions: {
     add: 'Add', save: 'Save', cancel: 'Cancel', edit: 'Edit', delete: 'Delete', view: 'View',
@@ -71,7 +77,7 @@ export const STR = {
     saved: 'Saved.',
     deleted: 'Deleted.',
     dataReset: 'Data reset: the seed data was loaded again.',
-    loadFailed: 'Could not load the data. Serve this folder with a static server (see README) and reload.',
+    loadFailed: 'Could not reach the server. Start the application (./mvnw spring-boot:run, see README) and reload.',
     unexpected: 'Something went wrong. Please try again.',
     bc: (y) => `${Math.abs(y)} BC`,
   },
