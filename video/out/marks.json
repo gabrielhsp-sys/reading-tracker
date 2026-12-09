@@ -1,0 +1,162 @@
+[
+  {
+    "id": "intro",
+    "t": 7.653,
+    "caption": "Reading Tracker · Entrega 2"
+  },
+  {
+    "id": "run",
+    "t": 16.684,
+    "caption": "Rodando o app: ./mvnw spring-boot:run"
+  },
+  {
+    "id": "log",
+    "t": 28.608,
+    "caption": "FR-05 · Reading log"
+  },
+  {
+    "id": "authors",
+    "t": 54.672,
+    "caption": "FR-01 · Authors: criar autor"
+  },
+  {
+    "id": "author-edit",
+    "t": 66.94,
+    "caption": "FR-01 · Authors: ver e editar"
+  },
+  {
+    "id": "author-validation",
+    "t": 77.171,
+    "caption": "FR-06 · Validação: nome repetido"
+  },
+  {
+    "id": "author-delete",
+    "t": 93.506,
+    "caption": "FR-01 · Autor ligado a livros não pode ser excluído"
+  },
+  {
+    "id": "author-delete-ok",
+    "t": 100.54,
+    "caption": "FR-01 · Excluir autor sem livros"
+  },
+  {
+    "id": "book-new",
+    "t": 116.451,
+    "caption": "FR-02 / FR-03 · Novo livro com a primeira leitura"
+  },
+  {
+    "id": "theme-new",
+    "t": 135.706,
+    "caption": "FR-02 · Tema criado na hora"
+  },
+  {
+    "id": "first-reading",
+    "t": 141.27,
+    "caption": "FR-03 · Primeira leitura: Want to read"
+  },
+  {
+    "id": "wishlist",
+    "t": 151.567,
+    "caption": "FR-09 · Wishlist (opcional)"
+  },
+  {
+    "id": "reading-validation",
+    "t": 158.109,
+    "caption": "FR-04 / FR-06 · Status Read exige o ano"
+  },
+  {
+    "id": "grade-validation",
+    "t": 168.148,
+    "caption": "FR-06 · Nota de 0 a 10, de meio em meio"
+  },
+  {
+    "id": "status-confirm",
+    "t": 182.216,
+    "caption": "FR-04 · Read → Paused pede confirmação"
+  },
+  {
+    "id": "second-reading",
+    "t": 196.714,
+    "caption": "FR-03 · Segunda leitura do mesmo livro"
+  },
+  {
+    "id": "book-delete",
+    "t": 207.768,
+    "caption": "FR-03 · Excluir livro avisa quantas leituras vão junto"
+  },
+  {
+    "id": "restart-1",
+    "t": 215.431,
+    "caption": "FR-07 · Os dados ficam salvos: desligando o servidor"
+  },
+  {
+    "id": "restart-2",
+    "t": 229.433,
+    "caption": "Servidor desligado: o site não carrega"
+  },
+  {
+    "id": "restart-3",
+    "t": 248.517,
+    "caption": "Servidor ligado de novo: o autor continua lá"
+  },
+  {
+    "id": "reset",
+    "t": 257.865,
+    "caption": "FR-07 · Reset data carrega o seed de novo"
+  },
+  {
+    "id": "code-intro",
+    "t": 273.595,
+    "caption": "Código: controller → service → repository"
+  },
+  {
+    "id": "code:src/main/java/br/edu/unifalmg/readingtracker/web/BookController.java",
+    "t": 282.605,
+    "caption": "BookController: só HTTP, chama o service"
+  },
+  {
+    "id": "code:src/main/java/br/edu/unifalmg/readingtracker/service/ReadingService.java",
+    "t": 303.8,
+    "caption": "ReadingService: regras da leitura (seção 4)"
+  },
+  {
+    "id": "code:src/main/java/br/edu/unifalmg/readingtracker/service/AuthorService.java",
+    "t": 330.595,
+    "caption": "AuthorService.delete: 409 se o autor tem livros"
+  },
+  {
+    "id": "code:src/main/java/br/edu/unifalmg/readingtracker/web/error/GlobalExceptionHandler.java",
+    "t": 346.788,
+    "caption": "Erros no formato { status, message, errors }"
+  },
+  {
+    "id": "code:src/main/java/br/edu/unifalmg/readingtracker/repository/BookRepository.java",
+    "t": 362.125,
+    "caption": "BookRepository: Spring Data JPA"
+  },
+  {
+    "id": "code:src/main/java/br/edu/unifalmg/readingtracker/domain/Book.java",
+    "t": 375.221,
+    "caption": "Entidade Book: tabela, autores e temas"
+  },
+  {
+    "id": "code:src/main/resources/application.properties",
+    "t": 391.878,
+    "caption": "H2 em arquivo: os dados sobrevivem ao restart"
+  },
+  {
+    "id": "code:src/main/java/br/edu/unifalmg/readingtracker/seed/SeedService.java",
+    "t": 407.088,
+    "caption": "SeedService: carrega o seed.json na 1ª execução"
+  },
+  {
+    "id": "code:src/main/resources/static/js/store.js",
+    "t": 425.82,
+    "caption": "store.js: o único arquivo do front que mudou (fetch)"
+  },
+  {
+    "id": "outro",
+    "t": 446.534,
+    "caption": "Fim"
+  }
+]
