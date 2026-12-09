@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateAuthor } from '../js/validation.js';
+import { validateAuthor } from '../../main/resources/static/js/validation.js';
 
 const ctx = {
   today: '2026-11-20',

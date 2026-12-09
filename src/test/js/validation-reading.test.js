@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateReading } from '../js/validation.js';
-import { applyStatusChange } from '../js/status.js';
+import { validateReading } from '../../main/resources/static/js/validation.js';
+import { applyStatusChange } from '../../main/resources/static/js/status.js';
 
 const book = { id: 1, title: 'T', publicationYear: 1990 };
 const ctx = { today: '2026-11-20', book };

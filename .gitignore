@@ -1,4 +1,17 @@
+# H2 database file (created by the application; delete the folder to start again from the seed)
+/data/
+
+# Build output
+target/
+
+# IDEs and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local material that is not part of the project
 enunciado/
 prompts/
 node_modules/
-.DS_Store

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sortLogRows, DEFAULT_SORT } from '../js/sort.js';
+import { sortLogRows, DEFAULT_SORT } from '../../main/resources/static/js/sort.js';
 
 const rows = [
   { id: 1, title: 'Germinal', authors: 'Émile Zola', status: 'Read', yearRead: 2021, grade: 7.5 },
