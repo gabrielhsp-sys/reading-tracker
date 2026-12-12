@@ -20,7 +20,7 @@ The team composition is the same as in Delivery 1.
 
 ## Video (Delivery 2)
 
-**Video:** _link added before the `delivery-2` tag_
+**Video:** not submitted (the team could not record it before the deadline).
 
 ## How to run
 
